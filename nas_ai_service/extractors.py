@@ -119,15 +119,20 @@ def iter_supported_files(
     max_file_mb: int,
     exclude_dirs: set[str],
     exclude_keywords: tuple[str, ...],
+    start_after: str | None = None,
 ) -> Iterable[Path]:
     max_bytes = max_file_mb * 1024 * 1024
+    clean_start_after = (start_after or "").strip().strip("/")
+    skipping = bool(clean_start_after)
     for current, dirnames, filenames in os.walk(root):
+        dirnames.sort()
         dirnames[:] = [
             name for name in dirnames
             if name not in exclude_dirs
             and not name.startswith(".")
             and not _has_excluded_keyword(name, exclude_keywords)
         ]
+        filenames.sort()
         current_path = Path(current)
         for filename in filenames:
             if filename.startswith("."):
@@ -135,6 +140,10 @@ def iter_supported_files(
             if _has_excluded_keyword(filename, exclude_keywords):
                 continue
             path = current_path / filename
+            rel_path = path.relative_to(root).as_posix()
+            if skipping and rel_path <= clean_start_after:
+                continue
+            skipping = False
             if path.suffix.lower() not in SUPPORTED_SUFFIXES:
                 continue
             try:

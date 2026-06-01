@@ -29,9 +29,9 @@ flowchart LR
 
 Web 页面：
 
-- `http://124.220.90.150:8088/`: 检索、Wiki 编译和发布。
-- `http://124.220.90.150:8088/graph`: Wiki 知识图谱。
-- `http://124.220.90.150:18088/graph`: 兼容端口的 Wiki 知识图谱。
+- `http://<server-host>:8088/`: 检索、Wiki 编译和发布。
+- `http://<server-host>:8088/graph`: Wiki 知识图谱。
+- `http://<server-host>:18088/graph`: 兼容端口的 Wiki 知识图谱。
 
 全量自动同步模式：
 

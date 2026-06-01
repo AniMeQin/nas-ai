@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import threading
 import time
 from datetime import UTC, datetime
@@ -18,6 +19,8 @@ class AutoSyncService:
         self._thread: threading.Thread | None = None
         self._run_thread: threading.Thread | None = None
         self._root_cursor = 0
+        self._scan_cursors: dict[str, str] = {}
+        self._state_file = settings.auto_sync_state_file
         self._status: dict[str, Any] = {
             "enabled": settings.auto_sync_enabled,
             "running": False,
@@ -27,6 +30,7 @@ class AutoSyncService:
             "current_root": None,
             "last_result": None,
         }
+        self._load_state()
 
     def start(self) -> None:
         if not settings.auto_sync_enabled:
@@ -51,6 +55,7 @@ class AutoSyncService:
             "reindex_max_seconds": settings.auto_sync_reindex_max_seconds,
             "roots": settings.auto_sync_roots,
         }
+        data["scan_cursors"] = dict(self._scan_cursors)
         return data
 
     def trigger(self, full: bool = False) -> dict[str, Any]:
@@ -107,11 +112,18 @@ class AutoSyncService:
                 )
 
     def _sync_root(self, root: str, full: bool) -> dict[str, Any]:
+        start_after = None if full else self._scan_cursors.get(root)
         index_stats = reindex(
             full=full,
             path_prefix=root,
             max_seconds=settings.auto_sync_reindex_max_seconds,
+            start_after=start_after,
         )
+        if index_stats.timed_out and index_stats.resume_after:
+            self._scan_cursors[root] = index_stats.resume_after
+        else:
+            self._scan_cursors.pop(root, None)
+        self._persist_state()
         batches: list[dict[str, Any]] = []
         max_batches = max(1, settings.auto_sync_max_batches_per_root)
         for _ in range(max_batches):
@@ -160,6 +172,38 @@ class AutoSyncService:
         if root_count <= 0:
             return
         self._root_cursor = (self._root_cursor + 1) % root_count
+        self._persist_state()
+
+    def _load_state(self) -> None:
+        try:
+            if not self._state_file.exists():
+                return
+            payload = json.loads(self._state_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            return
+        root_cursor = payload.get("root_cursor", 0)
+        scan_cursors = payload.get("scan_cursors", {})
+        if isinstance(root_cursor, int) and root_cursor >= 0:
+            self._root_cursor = root_cursor
+        if isinstance(scan_cursors, dict):
+            self._scan_cursors = {
+                str(key): str(value)
+                for key, value in scan_cursors.items()
+                if str(key).strip() and str(value).strip()
+            }
+
+    def _persist_state(self) -> None:
+        payload = {
+            "root_cursor": self._root_cursor,
+            "scan_cursors": self._scan_cursors,
+        }
+        try:
+            self._state_file.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = self._state_file.with_suffix(f"{self._state_file.suffix}.tmp")
+            tmp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp_path.replace(self._state_file)
+        except OSError:
+            return
 
 
 def _now() -> str:

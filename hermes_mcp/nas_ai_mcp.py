@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import sys
 import urllib.error
 import urllib.parse
@@ -13,7 +14,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 
-DEFAULT_BASE_URL = "http://124.220.90.150:8088"
+DEFAULT_BASE_URL = "http://127.0.0.1:8088"
 HERMES_ENV = Path.home() / ".hermes" / ".env"
 
 
@@ -42,6 +43,13 @@ def _token() -> str:
     return token
 
 
+def _ssl_context() -> ssl.SSLContext | None:
+    verify = os.getenv("NAS_AI_SSL_NO_VERIFY", "").strip().lower()
+    if verify in {"1", "true", "yes", "on"}:
+        return ssl._create_unverified_context()
+    return None
+
+
 def _request(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     token = _token()
     if not token and path != "/health":
@@ -62,7 +70,7 @@ def _request(method: str, path: str, payload: dict[str, Any] | None = None) -> d
         method=method,
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as response:
+        with urllib.request.urlopen(req, timeout=60, context=_ssl_context()) as response:
             body = response.read().decode("utf-8", errors="replace")
             return json.loads(body) if body else {}
     except urllib.error.HTTPError as exc:

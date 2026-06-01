@@ -61,6 +61,7 @@ class IndexStats:
     skipped: int = 0
     failed: int = 0
     timed_out: bool = False
+    resume_after: str | None = None
 
 
 def connect() -> sqlite3.Connection:
@@ -71,11 +72,17 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
-def reindex(full: bool = False, path_prefix: str | None = None, max_seconds: int | None = None) -> IndexStats:
+def reindex(
+    full: bool = False,
+    path_prefix: str | None = None,
+    max_seconds: int | None = None,
+    start_after: str | None = None,
+) -> IndexStats:
     settings.source_root.mkdir(parents=True, exist_ok=True)
     scan_root, normalized_prefix = _resolve_scan_root(path_prefix)
     stats = IndexStats()
     deadline = time.monotonic() + max_seconds if max_seconds and max_seconds > 0 else None
+    resume_after = None if full else _normalize_resume_after(start_after, normalized_prefix)
     with connect() as conn:
         if full:
             _clear_index(conn, normalized_prefix)
@@ -84,12 +91,13 @@ def reindex(full: bool = False, path_prefix: str | None = None, max_seconds: int
             settings.max_file_mb,
             settings.exclude_dirs,
             settings.exclude_keywords,
+            start_after=resume_after,
         ):
+            rel_path = str(path.relative_to(settings.source_root))
             if deadline and time.monotonic() >= deadline:
                 stats.timed_out = True
                 break
             stats.scanned += 1
-            rel_path = str(path.relative_to(settings.source_root))
             try:
                 file_stat = path.stat()
                 existing = conn.execute(
@@ -128,7 +136,10 @@ def reindex(full: bool = False, path_prefix: str | None = None, max_seconds: int
                     _upsert_file(conn, rel_path, path.suffix.lower(), file_stat.st_size, file_stat.st_mtime, "", str(exc))
                 except OSError:
                     pass
+            stats.resume_after = rel_path
         conn.commit()
+    if not stats.timed_out:
+        stats.resume_after = None
     return stats
 
 
@@ -283,6 +294,21 @@ def _resolve_scan_root(path_prefix: str | None) -> tuple[Path, str | None]:
     if source_root not in target.parents and target != source_root:
         raise ValueError("path_prefix outside source root")
     return target, clean
+
+
+def _normalize_resume_after(start_after: str | None, path_prefix: str | None) -> str | None:
+    clean = (start_after or "").strip().strip("/")
+    if not clean:
+        return None
+    if ".." in Path(clean).parts:
+        raise ValueError("invalid start_after")
+    if path_prefix:
+        prefix = f"{path_prefix}/"
+        if clean == path_prefix:
+            return ""
+        if clean.startswith(prefix):
+            return clean[len(prefix):]
+    return clean
 
 
 def _chunk_text(text: str, chunk_chars: int, overlap: int) -> list[str]:

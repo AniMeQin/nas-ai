@@ -4,6 +4,11 @@ import os
 from pathlib import Path
 
 
+def _default_auto_sync_state_file() -> Path:
+    index_db = Path(os.getenv("NAS_AI_INDEX_DB", "/var/lib/nas-ai/index.sqlite"))
+    return index_db.with_name("auto_sync_state.json")
+
+
 class Settings:
     source_root: Path = Path(os.getenv("NAS_AI_SOURCE_ROOT", "/srv/nas-ai/source"))
     output_root: Path = Path(os.getenv("NAS_AI_OUTPUT_ROOT", "/srv/nas-ai/output"))
@@ -22,6 +27,7 @@ class Settings:
     auto_sync_batch_size: int = int(os.getenv("NAS_AI_AUTO_SYNC_BATCH_SIZE", "20"))
     auto_sync_max_batches_per_root: int = int(os.getenv("NAS_AI_AUTO_SYNC_MAX_BATCHES_PER_ROOT", "5"))
     auto_sync_reindex_max_seconds: int = int(os.getenv("NAS_AI_AUTO_SYNC_REINDEX_MAX_SECONDS", "20"))
+    auto_sync_state_file: Path = Path(os.getenv("NAS_AI_AUTO_SYNC_STATE_FILE", str(_default_auto_sync_state_file())))
     auto_sync_roots: tuple[str, ...] = tuple(
         item.strip().strip("/")
         for item in os.getenv("NAS_AI_AUTO_SYNC_ROOTS", "").split(",")

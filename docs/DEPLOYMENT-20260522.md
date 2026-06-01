@@ -41,7 +41,7 @@
 
 健康检查：
 
-- `GET http://124.220.90.150:8088/health` 返回 `ok: true`
+- `GET http://<server-host>:8088/health` 返回 `ok: true`
 - 原始索引：`files=9`, `chunks=16`, `failures=0`
 - Wiki：`published=12`, `staged=12`
 
@@ -100,7 +100,7 @@ Hermes MCP：
 
 ## 图谱验证
 
-- 页面：`http://124.220.90.150:8088/graph`
+- 页面：`http://<server-host>:8088/graph`
 - 当前测试目录图谱数据：
   - pages：`9`
   - topics：`80`
