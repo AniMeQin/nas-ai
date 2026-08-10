@@ -1,0 +1,26 @@
+version = 1
+default_environment = "test"
+
+[environments.test]
+role = "test"
+host = "test.example.com"
+expected_hostname = "nas-ai-test"
+ssh_user = "deploy"
+ssh_port = 22
+auth_type = "ssh_key"
+identity_file = "~/.ssh/nas_ai_test_ed25519"
+known_hosts_file = "~/.ssh/nas_ai_test_known_hosts"
+host_key_sha256 = "SHA256:replace-with-verified-ed25519-fingerprint"
+
+remote_project_dir = "/opt/nas-ai"
+service_name = "nas-ai.service"
+app_bind_host = "127.0.0.1"
+app_port = 8088
+https_port = 8443
+health_path = "/health"
+access_mode = "ssh_tunnel"
+
+auto_sync = false
+backup_dir = "/var/backups/nas-ai-test"
+allow_actions = ["inspect", "backup", "deploy", "restart", "smoke_test"]
+protect_dirs = ["data", "wiki", "schema", "source", "output"]

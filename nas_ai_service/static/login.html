@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#111111">
+  <title>登录 · Atlas NAS AI</title>
+  <link rel="icon" href="/assets/brand/logo/atlas-app-icon-64.png" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="/assets/admin.css?v=0.8.0">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-brand">
+      <div class="atlas-lockup">
+        <img class="brand-symbol" src="/assets/brand/logo/atlas-app-icon-256.png" width="56" height="56" alt="">
+        <span><strong>Atlas</strong><small>NAS AI 私人知识库</small></span>
+      </div>
+      <p class="eyebrow">PRIVATE KNOWLEDGE, CONTROLLED ACCESS</p>
+      <h1>让 NAS 资料成为<br>Agent 可控的知识源</h1>
+      <p class="login-intro">在一个安全的控制台里管理数据目录、大模型和 Agent API 权限。</p>
+      <div class="login-points">
+        <span>目录级隔离</span><span>密钥加密保存</span><span>全程审计</span>
+      </div>
+    </section>
+    <section class="login-card">
+      <div>
+        <p class="eyebrow" id="formEyebrow">WELCOME BACK</p>
+        <h2 id="formTitle">登录控制台</h2>
+        <p class="muted" id="formHint">使用管理员账号继续。</p>
+      </div>
+      <form id="authForm" autocomplete="on">
+        <label>用户名
+          <input id="username" name="username" autocomplete="username" minlength="3" maxlength="64" required>
+        </label>
+        <label>密码
+          <input id="password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="256" required>
+        </label>
+        <label id="setupTokenField" hidden>首次设置令牌
+          <input id="setupToken" name="setup_token" type="password" autocomplete="off" maxlength="512">
+          <small>由部署人员在 NAS_AI_SETUP_TOKEN 中设置。</small>
+        </label>
+        <div id="authError" class="form-error" role="alert" hidden></div>
+        <button id="submitButton" class="primary-button full-button" type="submit">登录</button>
+      </form>
+      <p class="login-foot">Atlas 只读取你授权的 NAS 目录，不会在页面中显示模型密钥。</p>
+    </section>
+  </main>
+  <script src="/assets/login.js?v=0.5.1" defer></script>
+</body>
+</html>
