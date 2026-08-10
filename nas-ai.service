@@ -1,0 +1,28 @@
+[Unit]
+Description=NAS AI Knowledge Index API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/nas-ai
+EnvironmentFile=/etc/nas-ai.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/nas-ai/.venv/bin/uvicorn nas_ai_service.main:app --host 0.0.0.0 --port 8088
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

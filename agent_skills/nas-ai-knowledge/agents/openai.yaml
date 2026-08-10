@@ -1,0 +1,4 @@
+interface:
+  display_name: "NAS AI 知识助手"
+  short_description: "检索 NAS AI 知识库并使用紧凑上下文回答问题和引用来源"
+  default_prompt: "Use $nas-ai-knowledge to search an authorized NAS AI knowledge base and answer with source paths."

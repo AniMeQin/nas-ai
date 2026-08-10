@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "codex/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+      - name: Compile Python sources
+        run: python -m compileall -q -x '(^|/)\._' nas_ai_service hermes_mcp tests
+      - name: Check browser JavaScript
+        run: |
+          node --check nas_ai_service/static/login.js
+          node --check nas_ai_service/static/admin.js
+      - name: Run tests
+        run: python -m pytest -q
+      - name: Check patch whitespace
+        run: git diff --check

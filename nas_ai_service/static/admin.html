@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#111111">
+  <title>Atlas · NAS AI 控制台</title>
+  <link rel="icon" href="/assets/brand/logo/atlas-app-icon-64.png" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="/assets/admin.css?v=0.8.0">
+</head>
+<body class="app-body">
+  <aside class="sidebar">
+    <a class="app-brand" href="/admin">
+      <img class="brand-symbol small" src="/assets/brand/logo/atlas-app-icon-64.png" width="40" height="40" alt="">
+      <span><strong>Atlas</strong><small>NAS AI 知识控制台</small></span>
+    </a>
+    <nav id="mainNav">
+      <button class="nav-item active" data-page="overview">概览</button>
+      <button class="nav-item" data-page="guide">使用指南</button>
+      <button class="nav-item" data-page="source">NAS 数据源</button>
+      <button class="nav-item" data-page="models">大模型</button>
+      <button class="nav-item" data-page="knowledge">知识库</button>
+      <button class="nav-item" data-page="graph">知识关系图</button>
+      <button class="nav-item" data-page="agents">Agent API</button>
+      <button class="nav-item" data-page="browse">知识查看</button>
+      <button class="nav-item" data-page="jobs">同步任务</button>
+      <button class="nav-item" data-page="audit">操作记录</button>
+    </nav>
+    <div class="sidebar-foot"><span id="sidebarUser">—</span><button id="logoutButton" class="text-button">退出</button></div>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div><p class="eyebrow" id="pageEyebrow">SYSTEM OVERVIEW</p><h1 id="pageTitle">概览</h1></div>
+      <div class="top-actions"><span class="status-dot"></span><span class="status-icon" aria-hidden="true">✓</span><span>服务已连接</span><button id="refreshButton" class="secondary-button">刷新</button></div>
+    </header>
+
+    <main class="content">
+      <section class="page active" data-page-panel="overview">
+        <div id="overviewCards" class="metric-grid"></div>
+        <div class="two-column">
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">DATA SOURCE</p><h2>NAS 数据状态</h2></div><button class="text-button jump-button" data-target="source">去配置</button></div><div id="overviewSource" class="empty-state">正在读取…</div></article>
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>最近同步</h2></div><button class="text-button jump-button" data-target="jobs">查看全部</button></div><div id="overviewJobs" class="compact-list"></div></article>
+        </div>
+        <article class="panel callout"><div><p class="eyebrow">RECOMMENDED FLOW</p><h2>建议配置顺序</h2></div><ol id="overviewFlow" class="flow-list"></ol></article>
+      </section>
+
+      <section class="page" data-page-panel="guide">
+        <article class="panel guide-hero">
+          <div>
+            <p class="eyebrow">GET STARTED</p>
+            <h2>从 NAS 文件到可引用的 Agent 知识</h2>
+            <p>NAS AI 按目录建立独立知识库，持续索引原始文件并整理 Wiki，再通过受限密钥把检索结果交给 Agent。它不会修改 NAS 原文件，也不会替 Agent 自动生成最终结论。</p>
+          </div>
+          <button class="primary-button jump-button" data-target="source">开始配置</button>
+        </article>
+
+        <div class="guide-grid">
+          <article class="panel">
+            <div class="panel-head"><div><p class="eyebrow">SETUP PROGRESS</p><h2>当前配置进度</h2></div></div>
+            <div id="guideChecklist" class="guide-steps"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><p class="eyebrow">PROJECT SCOPE</p><h2>项目可以做什么</h2></div></div>
+            <ul class="guide-list">
+              <li><strong>目录隔离</strong><span>一个知识库对应一个 NAS 目录，检索和 Agent 权限不会跨出授权范围。</span></li>
+              <li><strong>持续同步</strong><span>定时发现文件变化，保留任务结果、失败路径和最后尝试时间。</span></li>
+              <li><strong>可引用检索</strong><span>优先返回 Wiki，不足时回退原文，并为回答提供来源路径。</span></li>
+              <li><strong>受控接入</strong><span>每个 Agent 使用独立密钥，可分别限制知识库、操作、有效期和频率。</span></li>
+            </ul>
+          </article>
+        </div>
+
+        <article class="panel guide-agent-panel">
+          <div class="panel-head">
+            <div><p class="eyebrow">AGENT ACCESS</p><h2>让 Agent 使用知识库</h2></div>
+            <button class="text-button jump-button" data-target="agents">管理 Agent 密钥</button>
+          </div>
+          <div class="guide-agent-grid">
+            <div>
+              <label>选择知识库<select id="guideKb"></select></label>
+              <pre class="guide-code"><code id="guideAgentConfig"></code></pre>
+              <div class="guide-actions">
+                <button id="copyGuideConfigButton" class="secondary-button">复制接入配置</button>
+                <button class="secondary-button jump-button" data-target="agents">创建 API 密钥</button>
+              </div>
+              <p class="guide-note">当前密钥会加密保留，仅管理员可在 Agent API 页面再次查看。仍建议把它保存到 Agent 的 Secret 或环境变量中，不要粘贴到聊天记录。</p>
+            </div>
+            <div class="guide-skill">
+              <span class="badge good">TOKEN EFFICIENT</span>
+              <h3>推荐使用 nas-ai-knowledge Skill</h3>
+              <p>Skill 默认使用紧凑查询、3 条结果和 6000 字符上下文；只有证据不足时才扩大检索，避免重复调用和重复正文。</p>
+              <div class="guide-actions guide-skill-actions">
+                <a class="primary-button" href="/api/v1/skills/nas-ai-knowledge/download" download>下载完整 Skill</a>
+                <a class="secondary-button" href="/api/v1/skills/nas-ai-knowledge/SKILL.md" target="_blank" rel="noopener">查看 SKILL.md</a>
+                <button id="copySkillUrlButton" class="secondary-button" type="button">复制 Agent 获取地址</button>
+              </div>
+              <dl>
+                <div><dt>Agent 获取接口</dt><dd><code id="skillManifestUrl">/api/v1/skills/nas-ai-knowledge</code></dd></div>
+                <div><dt>本机位置</dt><dd><code>~/.codex/skills/nas-ai-knowledge</code></dd></div>
+                <div><dt>调用示例</dt><dd><code>$nas-ai-knowledge 请查询 VPN 故障处理方法，并引用来源路径。</code></dd></div>
+              </dl>
+              <p class="guide-note">下载包不包含密钥。Agent 读取 Skill 后，仍需使用上方单独创建的受限 API Key 才能查询知识库。</p>
+            </div>
+          </div>
+        </article>
+
+        <div class="guide-card-grid">
+          <article class="guide-card"><span>01</span><h3>日常查资料</h3><p>进入“知识查看”选择知识库，输入关键词预览实际命中内容。</p><button class="text-button jump-button" data-target="browse">打开知识查看</button></article>
+          <article class="guide-card"><span>02</span><h3>检查同步</h3><p>同步任务会显示索引、Wiki 发布、剩余待处理文件和失败原因。</p><button class="text-button jump-button" data-target="jobs">查看同步任务</button></article>
+          <article class="guide-card"><span>03</span><h3>处理抽取失败</h3><p>在“知识查看”勾选只看抽取失败，确认路径和错误后手工重试。</p><button class="text-button jump-button" data-target="browse">查看失败文件</button></article>
+          <article class="guide-card"><span>04</span><h3>查看知识关系</h3><p>关系图只展示已发布 Wiki 的文档和主题；空白时先确认 Wiki 已发布。</p><button class="text-button jump-button" data-target="graph">打开关系图</button></article>
+        </div>
+
+        <section class="atlas-feature-section" aria-labelledby="atlasFeatureTitle">
+          <div class="section-title">
+            <div><p class="eyebrow">ATLAS KNOWLEDGE MAP</p><h2 id="atlasFeatureTitle">从私有资料到持续生长的知识地图</h2></div>
+            <p>围绕 NAS 原始文件、目录化索引、Wiki 整理和受控 Agent 接入，形成一条可追踪、可引用的知识链路。</p>
+          </div>
+          <div class="atlas-feature-grid">
+            <article class="atlas-feature-card">
+              <img src="/assets/brand/features/01-knowledge-graph.jpg" width="768" height="768" loading="lazy" decoding="async" alt="文档与主题节点组成的知识关系图">
+              <div><span>01</span><h3>知识关系图</h3><p>用已发布 Wiki 中的文档与主题共现关系辅助浏览，不把它描述为自动实体推理。</p></div>
+            </article>
+            <article class="atlas-feature-card">
+              <img src="/assets/brand/features/02-private-storage.jpg" width="768" height="768" loading="lazy" decoding="async" alt="私有知识被保护在存储核心中">
+              <div><span>02</span><h3>私有存储边界</h3><p>原始文件保留在授权 NAS；远程数据源以只读方式同步到隔离缓存。</p></div>
+            </article>
+            <article class="atlas-feature-card">
+              <img src="/assets/brand/features/03-smart-search.jpg" width="768" height="768" loading="lazy" decoding="async" alt="多个文档节点汇聚到检索核心">
+              <div><span>03</span><h3>范围化检索</h3><p>结合中文分词、全文索引和目录前缀，优先返回可引用的 Wiki 与原文结果。</p></div>
+            </article>
+            <article class="atlas-feature-card">
+              <img src="/assets/brand/features/04-agent-assistant.jpg" width="768" height="768" loading="lazy" decoding="async" alt="Agent 与受控知识节点连接">
+              <div><span>04</span><h3>Agent 受控接入</h3><p>每个 Agent 使用独立密钥，并按知识库、操作、有效期和频率限制权限。</p></div>
+            </article>
+            <article class="atlas-feature-card">
+              <img src="/assets/brand/features/05-data-organization.jpg" width="768" height="768" loading="lazy" decoding="async" alt="不同类型资料被整理进目录结构">
+              <div><span>05</span><h3>目录化整理</h3><p>用数据源和目录范围隔离同名文件，让来源路径与知识库边界始终清晰。</p></div>
+            </article>
+            <article class="atlas-feature-card">
+              <img src="/assets/brand/features/06-growth-timeline.jpg" width="768" height="768" loading="lazy" decoding="async" alt="知识节点沿时间逐步增长并形成连接">
+              <div><span>06</span><h3>持续增量生长</h3><p>发现文件新增、修改和删除后增量索引，并保留同步任务、失败原因和发布状态。</p></div>
+            </article>
+          </div>
+        </section>
+
+        <article class="panel guide-safety">
+          <div><p class="eyebrow">SAFE BY DEFAULT</p><h2>使用边界</h2></div>
+          <p>查询、状态和文档查看都是只读操作。重建索引、编译 Wiki 和正式发布属于管理操作，应先限定目录并确认影响范围；删除知识库配置不会删除 NAS 原始文件。</p>
+        </article>
+      </section>
+
+      <section class="page" data-page-panel="source">
+        <div class="section-lead"><div><p>可同时连接多个本地目录或远程 NAS。远程数据源推荐关联服务器已有的只读挂载、按需读取，不会完整下载；如需离线副本，可显式选择本地镜像。</p></div><button id="newSourceButton" class="primary-button">新增数据源</button></div>
+        <div id="sourceList" class="card-list"></div>
+      </section>
+
+      <section class="page" data-page-panel="models">
+        <div class="section-lead"><p>模型用于把原始文档整理成 Wiki。未配置模型时仍可使用本地规则生成基础摘要。</p><button id="newModelButton" class="primary-button">新增模型</button></div>
+        <div id="modelList" class="card-list"></div>
+      </section>
+
+      <section class="page" data-page-panel="knowledge">
+        <div class="section-lead"><p>一个知识库对应 NAS 中的一个目录。检索、文档清单和 Agent 权限都会被限制在该目录内。</p><button id="newKbButton" class="primary-button">创建知识库</button></div>
+        <div id="kbList" class="card-list"></div>
+      </section>
+
+      <section class="page" data-page-panel="graph">
+        <div class="section-lead browse-controls"><div><p>展示已发布 Wiki 中的文档、主题及关联关系。当前是主题关系图，不是自动实体推理图谱。</p></div><label>选择知识库<select id="graphKb"></select></label><div class="view-toggle" role="group" aria-label="知识关系展示方式"><button id="graphVisualViewButton" class="secondary-button active" type="button" aria-pressed="true">图谱视图</button><button id="graphTableViewButton" class="secondary-button" type="button" aria-pressed="false">表格视图</button></div><button id="refreshGraphButton" class="secondary-button">刷新</button></div>
+        <div id="graphStats" class="metric-grid small-grid"></div>
+        <article class="panel">
+          <p id="graphAccessibilityNote" class="sr-only">图谱内容可切换为等价的文档、主题和相关文档表格。</p>
+          <div id="graphEmpty" class="empty-state">选择知识库后查看关系图。</div>
+          <svg id="graphCanvas" class="graph-canvas" viewBox="0 0 1000 620" role="img" aria-label="知识关系图" aria-describedby="graphAccessibilityNote" hidden></svg>
+          <div id="graphTable" class="graph-table table-wrap" hidden><table><caption class="sr-only">知识关系文档、主题和相关文档表</caption><thead><tr><th>文档</th><th>来源路径</th><th>主题</th><th>相关文档</th></tr></thead><tbody id="graphTableRows"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="page" data-page-panel="agents">
+        <div class="section-lead"><p>每个 Agent 使用独立密钥，并且只能访问明确授权的知识库和操作。</p><button id="newClientButton" class="primary-button">创建 API 密钥</button></div>
+        <div class="security-note">新生成或轮换后的当前密钥会加密保留，仅管理员可查看。升级前创建的历史密钥仍可使用，但因只保存了摘要而无法恢复原值。</div>
+        <div id="clientList" class="card-list"></div>
+      </section>
+
+      <section class="page" data-page-panel="browse">
+        <div class="section-lead browse-controls"><label>选择知识库<select id="browseKb"></select></label><label class="check-row"><input id="failedDocumentsOnly" type="checkbox">只看抽取失败</label><button id="loadDocumentsButton" class="secondary-button">刷新文档</button><button id="retryFailedDocumentsButton" class="secondary-button">重试失败文件</button></div>
+        <div id="browseStats" class="metric-grid small-grid"></div>
+        <div class="two-column browse-layout">
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">DOCUMENTS</p><h2>已收录文档</h2></div></div><div id="documentList" class="document-list"></div></article>
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">SEARCH PREVIEW</p><h2>检索预览</h2></div></div><form id="previewSearchForm" class="inline-form"><input id="previewQuery" maxlength="500" required placeholder="输入关键词"><button class="primary-button">搜索</button></form><div id="searchResults" class="search-results"><p class="empty-state">输入关键词查看该目录内的知识结果。</p></div></article>
+        </div>
+      </section>
+
+      <section class="page" data-page-panel="jobs">
+        <div class="section-lead">
+          <div><p>索引和 Wiki 编译在后台执行，可在这里查看实际结果与错误。连续无变化任务默认折叠。</p><span id="jobFilterSummary" class="muted" aria-live="polite"></span></div>
+          <div class="section-actions"><label class="check-row compact-check"><input id="importantJobsOnly" type="checkbox">仅看有变更或失败</label><button id="refreshJobsButton" class="secondary-button">刷新</button></div>
+        </div>
+        <div class="panel table-wrap"><table><thead><tr><th>任务</th><th>知识库</th><th>模式</th><th>状态</th><th>开始时间</th><th>结果</th></tr></thead><tbody id="jobRows"></tbody></table></div>
+      </section>
+
+      <section class="page" data-page-panel="audit"><div class="section-lead"><p>记录登录、配置、同步和 Agent 调用等安全事件，不保存密码、密钥或查询正文。</p><button id="refreshAuditButton" class="secondary-button">刷新</button></div><div class="panel table-wrap"><table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>结果</th></tr></thead><tbody id="auditRows"></tbody></table></div></section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <dialog id="sourceDialog" class="dialog"><form id="sourceForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">NAS SOURCE</p><h2 id="sourceDialogTitle">新增数据源</h2></div><button type="button" class="icon-button" data-close-dialog="sourceDialog">×</button></div><input name="id" type="hidden"><label>数据源名称<input name="name" required maxlength="100" placeholder="例如：公司资料 NAS"></label><label>连接类型<select name="source_type"><option value="local_mount">本地 / 已挂载目录</option><option value="smb">SMB</option><option value="webdav">WebDAV</option><option value="sftp">SFTP</option></select></label><label class="remote-source-field">远程读取方式<select name="remote_read_mode"><option value="mount">已有只读挂载（推荐，不完整下载）</option><option value="mirror">本地镜像（完整同步，兼容模式）</option></select><small>只读挂载直接读取服务器上已有的 NAS 挂载；镜像模式会把所选目录完整复制到服务器。</small></label><label class="source-root-field">服务器读取目录<input name="root_path" maxlength="2000" placeholder="/srv/nas-ai/source"><small class="remote-mount-field">填写与上方远程目录对应的现有只读挂载路径。</small></label><label class="remote-source-field">服务器地址<input name="endpoint" maxlength="2000" placeholder="nas.example.lan 或 https://nas.example.lan/dav"></label><div class="form-grid compact remote-source-field"><label>端口（可选）<input name="port" type="number" min="1" max="65535"></label><label>远程目录<input name="remote_path" maxlength="2000" placeholder="share/documents"></label></div><div class="form-grid compact remote-source-field"><label>用户名<input name="username" maxlength="500" autocomplete="username" placeholder="用户名或 域\用户名"></label><label>密码 / 凭据<input name="credential" type="password" maxlength="4000" autocomplete="new-password" placeholder="编辑时留空表示不更换"></label></div><label class="remote-mirror-field">本地镜像目录（可选）<input name="cache_path" maxlength="2000" placeholder="留空由系统分配"><small>仅镜像模式使用，用于保存完整远程副本。</small></label><div class="form-grid compact"><label>增量检查间隔（秒）<input name="sync_interval_seconds" type="number" min="60" max="3600" value="300"></label><label>单文件上限（MB）<input name="max_file_mb" type="number" min="1" max="2048" value="80"></label></div><label>单文件最多提取字符<input name="max_extract_chars" type="number" min="1000" max="5000000" value="120000"></label><label>排除目录（逗号分隔）<input name="exclude_dirs" placeholder="#recycle,@eaDir,lost+found"></label><label>敏感关键词排除（逗号分隔）<input name="exclude_keywords" placeholder="账号密码,密码台账,password,secret"></label><div class="form-grid compact"><label class="check-row read-only-field"><input name="read_only_required" type="checkbox" checked>要求服务器读取目录为只读</label><label class="check-row remote-source-field"><input name="verify_tls" type="checkbox" checked>验证 TLS 证书</label><label class="check-row"><input name="enabled" type="checkbox" checked>启用数据源</label></div><div class="dialog-actions"><button type="button" class="secondary-button" data-close-dialog="sourceDialog">取消</button><button class="primary-button" value="default">保存</button></div></form></dialog>
+
+  <dialog id="modelDialog" class="dialog"><form id="modelForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">LLM PROFILE</p><h2 id="modelDialogTitle">新增模型</h2></div><button type="button" class="icon-button" data-close-dialog="modelDialog">×</button></div><input name="id" type="hidden"><label>配置名称<input name="name" maxlength="100" required placeholder="例如：MiniMax 生产模型"></label><label>接口类型<select name="api_mode"><option value="chat_completions">OpenAI 兼容 / Chat Completions</option><option value="anthropic_messages">Anthropic Messages（MiniMax 推荐）</option><option value="disabled">停用（仅本地规则）</option></select></label><label>认证方式<select name="auth_mode"><option value="api_key">API Key</option><option value="bearer_token">自定义 Bearer Token</option><option value="none">无认证（本地/内网模型）</option></select></label><label>接口地址<input name="base_url" maxlength="2000" placeholder="https://api.example.com/v1"><small>MiniMax 国内：选择 Anthropic Messages，填写 https://api.minimaxi.com/anthropic</small></label><label>模型名称<input name="model" maxlength="300" placeholder="模型 ID"><small>MiniMax 需填写完整 ID，例如 MiniMax-M3；具体以账号模型列表为准。</small></label><label>密钥 / Token<input name="api_key" type="password" maxlength="4000" autocomplete="new-password" placeholder="编辑时留空表示不更换"><small>使用服务主密钥加密后保存；无认证模式可留空。</small></label><div class="form-grid compact"><label>超时（秒）<input name="timeout_seconds" type="number" min="1" max="600" value="60"></label><label>最大输入字符<input name="max_input_chars" type="number" min="100" max="500000" value="9000"></label></div><label class="check-row"><input name="enabled" type="checkbox" checked>启用此配置</label><div class="dialog-actions"><button type="button" class="secondary-button" data-close-dialog="modelDialog">取消</button><button id="saveModelButton" class="primary-button" value="default">保存</button></div></form></dialog>
+
+  <dialog id="kbDialog" class="dialog"><form id="kbForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">KNOWLEDGE BASE</p><h2 id="kbDialogTitle">创建知识库</h2></div><button type="button" class="icon-button" data-close-dialog="kbDialog">×</button></div><input name="id" type="hidden"><label>知识库名称<input name="name" maxlength="100" required placeholder="例如：IT 运维知识库"></label><label>API 标识<input name="slug" minlength="2" maxlength="63" required pattern="[a-z0-9][a-z0-9-]+" placeholder="it-operations"><small>只允许小写字母、数字和连字符，创建后可用于 API 地址。</small></label><label>NAS 数据源<select name="source_id" required></select></label><label>目录范围<div class="input-action"><input name="path_prefix" maxlength="1000" required readonly placeholder="点击右侧选择目录"><button id="browseDirectoryButton" type="button" class="secondary-button">选择</button></div></label><label>整理文档使用的模型<select name="llm_profile_id"><option value="">不使用模型（本地规则）</option></select></label><label>检索方式<select name="retrieval_mode"><option value="wiki_first">优先 Wiki，不足时查原文</option><option value="raw">只查原文</option><option value="wiki">只查 Wiki</option></select></label><div class="form-grid compact"><label class="check-row"><input name="published_only" type="checkbox" checked>Agent 只看已发布 Wiki</label><label class="check-row"><input name="auto_sync" type="checkbox" checked>按数据源间隔自动增量同步</label><label class="check-row"><input name="enabled" type="checkbox" checked>启用知识库</label></div><div class="dialog-actions"><button type="button" class="secondary-button" data-close-dialog="kbDialog">取消</button><button class="primary-button" value="default">保存</button></div></form></dialog>
+
+  <dialog id="directoryDialog" class="dialog narrow"><div class="dialog-head"><div><p class="eyebrow">DIRECTORY SCOPE</p><h2>选择 NAS 目录</h2></div><button id="closeDirectoryButton" class="icon-button">×</button></div><div class="directory-path"><button id="directoryUpButton" class="text-button">返回上级</button><code id="currentDirectory">/</code></div><div id="directoryList" class="directory-list"></div><button id="directoryMoreButton" type="button" class="secondary-button" hidden>加载更多目录</button><div class="dialog-actions"><button id="selectDirectoryButton" class="primary-button">使用当前目录</button></div></dialog>
+
+  <dialog id="clientDialog" class="dialog"><form id="clientForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">AGENT ACCESS</p><h2>创建 API 密钥</h2></div><button type="button" class="icon-button" data-close-dialog="clientDialog">×</button></div><label>Agent 名称<input name="name" maxlength="100" required placeholder="例如：Hermes 助手"></label><div class="form-grid compact"><label>每分钟请求上限<input name="rate_limit_per_minute" type="number" min="1" max="6000" value="60"></label><label>到期时间（可选）<input name="expires_at" type="datetime-local"></label></div><fieldset><legend>授权知识库与权限</legend><div id="clientScopes" class="scope-list"></div></fieldset><div class="dialog-actions"><button type="button" class="secondary-button" data-close-dialog="clientDialog">取消</button><button class="primary-button" value="default">生成密钥</button></div></form></dialog>
+
+  <dialog id="keyDialog" class="dialog narrow"><div class="dialog-head"><div><p id="keyDialogEyebrow" class="eyebrow">ENCRYPTED SECRET</p><h2 id="keyDialogTitle">API 密钥</h2></div></div><p id="keyDialogNote" class="security-note"></p><div class="secret-value"><code id="generatedKey"></code><button id="copyKeyButton" class="secondary-button">复制</button></div><div class="api-example"><span>调用地址示例</span><code id="apiExample"></code></div><div class="dialog-actions"><button id="closeKeyButton" class="primary-button">关闭</button></div></dialog>
+
+  <script src="/assets/admin.js?v=0.8.0" defer></script>
+</body>
+</html>

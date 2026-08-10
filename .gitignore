@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+._*
+.venv/
+.env
+.env.*
+.deploy/environments.local.toml
+.deploy/*.secrets.*
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
